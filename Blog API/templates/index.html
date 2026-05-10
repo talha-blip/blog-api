@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Inkwell — A Blog</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --cream: #faf8f5;
+    --white: #ffffff;
+    --ink: #1a1a2e;
+    --ink-light: #3d3d5c;
+    --ink-muted: #8888aa;
+    --accent: #e8572a;
+    --accent-soft: #fff0eb;
+    --border: #e8e4de;
+    --shadow-sm: 0 2px 8px rgba(26,26,46,0.07);
+    --shadow-md: 0 8px 32px rgba(26,26,46,0.12);
+    --shadow-lg: 0 20px 60px rgba(26,26,46,0.15);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--ink);
+    min-height: 100vh;
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+    background: var(--ink); color: #fff;
+    padding: 12px 20px; border-radius: var(--radius-sm);
+    font-size: 14px; box-shadow: var(--shadow-md);
+    transform: translateY(80px); opacity: 0;
+    transition: all .3s cubic-bezier(.34,1.56,.64,1);
+    max-width: 300px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.error { background: #c0392b; }
+
+  /* ── AUTH SCREEN ── */
+  #auth-screen {
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    padding: 20px;
+    background: linear-gradient(135deg, #faf8f5 0%, #f0ece4 100%);
+  }
+  .auth-card {
+    background: var(--white); border-radius: 24px;
+    padding: 48px 40px; width: 100%; max-width: 420px;
+    box-shadow: var(--shadow-lg);
+    animation: slideUp .5s ease;
+  }
+  .auth-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.4rem; font-weight: 700;
+    color: var(--ink); text-align: center; margin-bottom: 6px;
+  }
+  .auth-logo span { color: var(--accent); }
+  .auth-tagline {
+    text-align: center; color: var(--ink-muted);
+    font-size: 13px; margin-bottom: 36px;
+    letter-spacing: .03em;
+  }
+  .auth-tabs {
+    display: flex; background: var(--cream);
+    border-radius: var(--radius-sm); padding: 4px;
+    margin-bottom: 28px; gap: 4px;
+  }
+  .auth-tab {
+    flex: 1; padding: 9px; border: none; background: none;
+    border-radius: 8px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    color: var(--ink-muted); transition: all .2s;
+  }
+  .auth-tab.active { background: var(--white); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+  .field { margin-bottom: 18px; }
+  .field label { display: block; font-size: 12px; font-weight: 500; color: var(--ink-light); margin-bottom: 6px; letter-spacing: .04em; text-transform: uppercase; }
+  .field input {
+    width: 100%; padding: 12px 16px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--cream); font-family: 'DM Sans', sans-serif; font-size: 15px;
+    color: var(--ink); outline: none; transition: border-color .2s;
+  }
+  .field input:focus { border-color: var(--accent); background: var(--white); }
+
+  .btn-primary {
+    width: 100%; padding: 13px; border: none; border-radius: var(--radius-sm);
+    background: var(--accent); color: white; font-family: 'DM Sans', sans-serif;
+    font-size: 15px; font-weight: 500; cursor: pointer; transition: all .2s;
+    letter-spacing: .02em;
+  }
+  .btn-primary:hover { background: #c94320; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(232,87,42,.3); }
+  .btn-primary:active { transform: translateY(0); }
+
+  /* ── APP SHELL ── */
+  #app { display: none; min-height: 100vh; }
+  #app.visible { display: block; }
+
+  /* ── HEADER ── */
+  header {
+    background: var(--white); border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: var(--shadow-sm);
+  }
+  .header-inner {
+    max-width: 1100px; margin: 0 auto;
+    display: flex; align-items: center; gap: 16px;
+    padding: 14px 24px;
+  }
+  .logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem; font-weight: 700; color: var(--ink);
+    text-decoration: none; white-space: nowrap; margin-right: 8px;
+  }
+  .logo span { color: var(--accent); }
+
+  /* Search */
+  .search-wrap {
+    flex: 1; position: relative; max-width: 400px;
+  }
+  .search-wrap input {
+    width: 100%; padding: 9px 16px 9px 40px;
+    border: 1.5px solid var(--border); border-radius: 50px;
+    background: var(--cream); font-family: 'DM Sans', sans-serif; font-size: 14px;
+    color: var(--ink); outline: none; transition: all .2s;
+  }
+  .search-wrap input:focus { border-color: var(--accent); background: var(--white); }
+  .search-icon {
+    position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+    color: var(--ink-muted); pointer-events: none; font-size: 15px;
+  }
+  .search-results-dropdown {
+    position: absolute; top: calc(100% + 8px); left: 0; right: 0;
+    background: var(--white); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    box-shadow: var(--shadow-md); max-height: 320px; overflow-y: auto;
+    display: none; z-index: 200;
+  }
+  .search-results-dropdown.open { display: block; }
+  .search-result-item {
+    padding: 12px 16px; cursor: pointer; border-bottom: 1px solid var(--border);
+    transition: background .15s;
+  }
+  .search-result-item:last-child { border-bottom: none; }
+  .search-result-item:hover { background: var(--cream); }
+  .search-result-item h4 { font-size: 14px; font-weight: 500; color: var(--ink); }
+  .search-result-item p { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+
+  .header-right { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+  .user-badge {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 14px; color: var(--ink-light); white-space: nowrap;
+  }
+  .user-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--accent); color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600;
+  }
+  .btn-icon {
+    padding: 8px 14px; border-radius: 50px; border: 1.5px solid var(--border);
+    background: none; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500; color: var(--ink-light);
+    transition: all .2s; display: flex; align-items: center; gap: 6px;
+  }
+  .btn-icon:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-logout {
+    background: var(--cream); border: 1.5px solid var(--border);
+    border-radius: 50px; padding: 8px 16px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+    color: var(--ink-light); transition: all .2s;
+  }
+  .btn-logout:hover { background: #fde8e8; border-color: #c0392b; color: #c0392b; }
+
+  /* ── MAIN LAYOUT ── */
+  .main-wrap { max-width: 1100px; margin: 0 auto; padding: 32px 24px; display: flex; gap: 32px; }
+  .feed { flex: 1; min-width: 0; }
+  .sidebar { width: 300px; flex-shrink: 0; }
+
+  @media (max-width: 768px) {
+    .main-wrap { flex-direction: column; padding: 16px; gap: 20px; }
+    .sidebar { width: 100%; }
+    .header-inner { padding: 12px 16px; gap: 10px; }
+    .user-badge span { display: none; }
+  }
+
+  /* ── COMPOSE CARD ── */
+  .compose-card {
+    background: var(--white); border-radius: var(--radius);
+    padding: 24px; margin-bottom: 24px;
+    box-shadow: var(--shadow-sm); border: 1px solid var(--border);
+  }
+  .compose-card h3 {
+    font-family: 'Playfair Display', serif; font-size: 1.1rem;
+    color: var(--ink); margin-bottom: 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .compose-card input[type="text"],
+  .compose-card textarea {
+    width: 100%; padding: 11px 14px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--ink);
+    background: var(--cream); outline: none; transition: border-color .2s;
+    margin-bottom: 12px; display: block; resize: vertical;
+  }
+  .compose-card input:focus, .compose-card textarea:focus { border-color: var(--accent); background: #fff; }
+  .compose-card textarea { min-height: 100px; }
+  .compose-footer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .compose-footer label.upload-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 14px; border: 1.5px dashed var(--border); border-radius: 50px;
+    cursor: pointer; font-size: 13px; color: var(--ink-muted); transition: all .2s;
+  }
+  .compose-footer label.upload-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .compose-footer input[type="file"] { display: none; }
+  #img-preview { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; display: none; }
+  .btn-post {
+    margin-left: auto; padding: 9px 22px; border: none; border-radius: 50px;
+    background: var(--accent); color: white; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500; cursor: pointer; transition: all .2s;
+  }
+  .btn-post:hover { background: #c94320; transform: translateY(-1px); }
+
+  /* ── POST CARD ── */
+  .post-card {
+    background: var(--white); border-radius: var(--radius);
+    margin-bottom: 20px; border: 1px solid var(--border);
+    box-shadow: var(--shadow-sm); overflow: hidden;
+    animation: slideUp .4s ease;
+    transition: box-shadow .2s, transform .2s;
+  }
+  .post-card:hover { box-shadow: var(--shadow-md); }
+
+  .post-image { width: 100%; max-height: 280px; object-fit: cover; display: block; }
+  .post-body { padding: 20px; }
+  .post-meta {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .post-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #f39c12);
+    color: white; display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 600; flex-shrink: 0;
+  }
+  .post-author { font-weight: 500; font-size: 14px; color: var(--ink); }
+  .post-time { font-size: 12px; color: var(--ink-muted); margin-left: auto; }
+  .post-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.2rem; font-weight: 700; color: var(--ink);
+    margin-bottom: 8px; line-height: 1.35;
+  }
+  .post-content {
+    font-size: 14px; color: var(--ink-light); line-height: 1.7;
+    display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .post-content.expanded { -webkit-line-clamp: unset; }
+
+  .post-actions {
+    display: flex; align-items: center; gap: 8px;
+    padding: 14px 20px; border-top: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .btn-like {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 50px; border: 1.5px solid var(--border);
+    background: none; cursor: pointer; font-size: 13px; font-weight: 500;
+    color: var(--ink-light); transition: all .2s; font-family: 'DM Sans', sans-serif;
+  }
+  .btn-like.liked { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .btn-like:hover:not(.liked) { border-color: var(--accent); color: var(--accent); }
+  .btn-like:hover.liked { background: #fde; }
+  .btn-comment, .btn-expand {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 14px; border-radius: 50px; border: 1.5px solid var(--border);
+    background: none; cursor: pointer; font-size: 13px; font-weight: 500;
+    color: var(--ink-light); transition: all .2s; font-family: 'DM Sans', sans-serif;
+  }
+  .btn-comment:hover { border-color: #3498db; color: #3498db; }
+  .btn-expand:hover { border-color: var(--ink-light); }
+  .btn-edit-post, .btn-delete-post {
+    display: flex; align-items: center; gap: 5px;
+    padding: 7px 12px; border-radius: 50px; border: 1.5px solid var(--border);
+    background: none; cursor: pointer; font-size: 12px; font-weight: 500;
+    transition: all .2s; font-family: 'DM Sans', sans-serif; margin-left: auto;
+  }
+  .btn-edit-post { color: var(--ink-light); }
+  .btn-edit-post:hover { border-color: #2980b9; color: #2980b9; }
+  .btn-delete-post { color: var(--ink-light); }
+  .btn-delete-post:hover { border-color: #c0392b; color: #c0392b; }
+
+  /* ── COMMENTS ── */
+  .comments-section { padding: 0 20px 20px; display: none; }
+  .comments-section.open { display: block; }
+  .comment-compose { display: flex; gap: 10px; margin-bottom: 16px; }
+  .comment-compose input {
+    flex: 1; padding: 9px 14px;
+    border: 1.5px solid var(--border); border-radius: 50px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--ink);
+    background: var(--cream); outline: none; transition: border-color .2s;
+  }
+  .comment-compose input:focus { border-color: var(--accent); background: var(--white); }
+  .btn-send {
+    padding: 9px 18px; border: none; border-radius: 50px;
+    background: var(--accent); color: white; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; font-weight: 500; cursor: pointer; transition: all .2s; white-space: nowrap;
+  }
+  .btn-send:hover { background: #c94320; }
+
+  .comment-item {
+    display: flex; gap: 10px; margin-bottom: 14px; align-items: flex-start;
+    animation: slideUp .3s ease;
+  }
+  .comment-avatar {
+    width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+    background: #e8e4de; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600; color: var(--ink-light);
+  }
+  .comment-bubble { flex: 1; }
+  .comment-bubble-inner {
+    background: var(--cream); border-radius: 0 12px 12px 12px;
+    padding: 10px 14px;
+  }
+  .comment-author { font-size: 12px; font-weight: 600; color: var(--ink); margin-bottom: 3px; }
+  .comment-text { font-size: 13px; color: var(--ink-light); }
+  .comment-footer { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  .comment-time { font-size: 11px; color: var(--ink-muted); }
+  .btn-del-comment, .btn-edit-comment {
+    font-size: 11px; border: none; background: none; cursor: pointer;
+    color: var(--ink-muted); padding: 0; font-family: 'DM Sans', sans-serif;
+    transition: color .2s;
+  }
+  .btn-del-comment:hover { color: #c0392b; }
+  .btn-edit-comment:hover { color: #2980b9; }
+
+  .comments-pagination { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+  .btn-page {
+    padding: 5px 12px; border-radius: 50px; border: 1.5px solid var(--border);
+    background: none; cursor: pointer; font-size: 12px; font-family: 'DM Sans', sans-serif;
+    color: var(--ink-light); transition: all .2s;
+  }
+  .btn-page:hover, .btn-page.active { background: var(--accent); border-color: var(--accent); color: white; }
+
+  /* ── PAGINATION ── */
+  .pagination { display: flex; justify-content: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+
+  /* ── SIDEBAR ── */
+  .sidebar-card {
+    background: var(--white); border-radius: var(--radius);
+    padding: 20px; margin-bottom: 20px;
+    border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+  }
+  .sidebar-card h4 {
+    font-family: 'Playfair Display', serif; font-size: .95rem;
+    color: var(--ink); margin-bottom: 14px;
+    padding-bottom: 10px; border-bottom: 1px solid var(--border);
+  }
+  .stat-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .stat-label { font-size: 13px; color: var(--ink-muted); }
+  .stat-val { font-size: 15px; font-weight: 600; color: var(--ink); }
+  .divider-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(26,26,46,.45);
+    backdrop-filter: blur(4px); z-index: 500;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--white); border-radius: 20px; width: 100%; max-width: 500px;
+    padding: 32px; box-shadow: var(--shadow-lg);
+    transform: scale(.95) translateY(20px); transition: transform .25s;
+  }
+  .modal-overlay.open .modal { transform: scale(1) translateY(0); }
+  .modal h3 { font-family: 'Playfair Display', serif; font-size: 1.3rem; margin-bottom: 20px; color: var(--ink); }
+  .modal input, .modal textarea {
+    width: 100%; padding: 11px 14px; margin-bottom: 14px;
+    border: 1.5px solid var(--border); border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--ink);
+    background: var(--cream); outline: none; display: block; resize: vertical;
+    transition: border-color .2s;
+  }
+  .modal input:focus, .modal textarea:focus { border-color: var(--accent); background: #fff; }
+  .modal textarea { min-height: 120px; }
+  .modal-footer { display: flex; gap: 10px; justify-content: flex-end; margin-top: 6px; }
+  .btn-cancel {
+    padding: 10px 20px; border: 1.5px solid var(--border); border-radius: 50px;
+    background: none; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; color: var(--ink-light); transition: all .2s;
+  }
+  .btn-cancel:hover { background: var(--cream); }
+  .btn-save {
+    padding: 10px 22px; border: none; border-radius: 50px;
+    background: var(--accent); color: white; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500; cursor: pointer; transition: all .2s;
+  }
+  .btn-save:hover { background: #c94320; }
+
+  /* ── EMPTY / LOADING ── */
+  .empty-state {
+    text-align: center; padding: 60px 20px;
+    color: var(--ink-muted);
+  }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty-state p { font-size: 15px; }
+  .spinner {
+    width: 36px; height: 36px; border: 3px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin .7s linear infinite; margin: 40px auto;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  /* ── SEARCH SCREEN ── */
+  .search-banner {
+    background: var(--white); border-radius: var(--radius); padding: 16px 20px;
+    margin-bottom: 20px; border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .search-banner p { font-size: 14px; color: var(--ink-light); }
+  .btn-clear-search {
+    padding: 7px 14px; border-radius: 50px; border: 1.5px solid var(--border);
+    background: none; cursor: pointer; font-size: 13px; color: var(--ink-muted);
+    font-family: 'DM Sans', sans-serif; transition: all .2s; white-space: nowrap;
+  }
+  .btn-clear-search:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ── INLINE EDIT ── */
+  .inline-edit-form { margin-bottom: 12px; }
+  .inline-edit-form input, .inline-edit-form textarea {
+    width: 100%; padding: 9px 12px; margin-bottom: 8px;
+    border: 1.5px solid var(--accent); border-radius: var(--radius-sm);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; color: var(--ink);
+    background: var(--cream); outline: none; resize: vertical; display: block;
+  }
+  .inline-edit-form textarea { min-height: 80px; }
+  .inline-edit-btns { display: flex; gap: 8px; }
+
+  /* ── POST READER MODAL ── */
+  #reader-overlay {
+    position: fixed; inset: 0; z-index: 600;
+    background: rgba(15,15,30,.6); backdrop-filter: blur(6px);
+    display: flex; align-items: flex-start; justify-content: center;
+    padding: 32px 20px 40px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .3s ease;
+    overflow-y: auto;
+  }
+  #reader-overlay.open { opacity: 1; pointer-events: all; }
+  .reader-card {
+    background: var(--white); border-radius: 24px;
+    width: 100%; max-width: 720px;
+    box-shadow: var(--shadow-lg); overflow: hidden; position: relative;
+    transform: translateY(30px) scale(.98);
+    transition: transform .35s cubic-bezier(.34,1.2,.64,1);
+  }
+  #reader-overlay.open .reader-card { transform: translateY(0) scale(1); }
+  .reader-close {
+    position: absolute; top: 16px; right: 16px; z-index: 10;
+    width: 36px; height: 36px; border-radius: 50%;
+    background: rgba(255,255,255,.9); border: none; cursor: pointer;
+    font-size: 18px; display: flex; align-items: center; justify-content: center;
+    box-shadow: var(--shadow-sm); transition: all .2s;
+  }
+  .reader-close:hover { background: #fde8e8; transform: scale(1.1); }
+  .reader-hero { width: 100%; max-height: 440px; object-fit: cover; display: block; }
+  .reader-hero-placeholder {
+    width: 100%; height: 100px;
+    background: linear-gradient(135deg, var(--cream), #e8e4de);
+  }
+  .reader-body { padding: 36px 40px 40px; }
+  @media (max-width: 600px) { .reader-body { padding: 24px 20px 32px; } }
+  .reader-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+  .reader-avatar {
+    width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--accent), #f39c12);
+    color: white; display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700;
+  }
+  .reader-author-name { font-weight: 600; font-size: 15px; color: var(--ink); }
+  .reader-date { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+  .reader-likes-badge {
+    margin-left: auto; display: flex; align-items: center; gap: 5px;
+    background: var(--accent-soft); border: 1px solid #ffd5c5;
+    border-radius: 50px; padding: 5px 14px;
+    font-size: 13px; color: var(--accent); font-weight: 500;
+  }
+  .reader-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.5rem, 4vw, 2.1rem);
+    font-weight: 700; line-height: 1.25; color: var(--ink); margin-bottom: 16px;
+  }
+  .reader-divider { width: 48px; height: 3px; background: var(--accent); border-radius: 2px; margin-bottom: 28px; }
+  .reader-content {
+    font-size: 16px; line-height: 1.9; color: var(--ink-light);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  .reader-footer {
+    margin-top: 36px; padding-top: 20px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .reader-like-btn {
+    display: flex; align-items: center; gap: 7px;
+    padding: 9px 20px; border-radius: 50px; border: 1.5px solid var(--border);
+    background: none; cursor: pointer; font-size: 14px; font-weight: 500;
+    color: var(--ink-light); transition: all .2s; font-family: 'DM Sans', sans-serif;
+  }
+  .reader-like-btn.liked { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .reader-like-btn:hover:not(.liked) { border-color: var(--accent); color: var(--accent); }
+  .reader-comment-btn {
+    display: flex; align-items: center; gap: 7px;
+    padding: 9px 20px; border-radius: 50px; border: 1.5px solid var(--border);
+    background: none; cursor: pointer; font-size: 14px; font-weight: 500;
+    color: var(--ink-light); transition: all .2s; font-family: 'DM Sans', sans-serif;
+  }
+  .reader-comment-btn:hover { border-color: #3498db; color: #3498db; }
+  .post-title { cursor: pointer; }
+  .post-title:hover { color: var(--accent); transition: color .2s; }
+  .post-image { cursor: pointer; }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<!-- AUTH SCREEN -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">Ink<span>well</span></div>
+    <p class="auth-tagline">Write. Share. Connect.</p>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+      <button class="auth-tab" onclick="switchTab('signup')">Create Account</button>
+    </div>
+
+    <!-- Login -->
+    <div id="login-form">
+      <div class="field"><label>Username</label><input id="l-username" type="text" placeholder="your username"/></div>
+      <div class="field"><label>Password</label><input id="l-password" type="password" placeholder="••••••••"/></div>
+      <button class="btn-primary" onclick="handleLogin()">Sign In →</button>
+    </div>
+
+    <!-- Signup -->
+    <div id="signup-form" style="display:none">
+      <div class="field"><label>Username</label><input id="s-username" type="text" placeholder="choose a username"/></div>
+      <div class="field"><label>Email</label><input id="s-email" type="email" placeholder="your@email.com"/></div>
+      <div class="field"><label>Password</label><input id="s-password" type="password" placeholder="create a password"/></div>
+      <button class="btn-primary" onclick="handleSignup()">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header>
+    <div class="header-inner">
+      <a class="logo" href="#">Ink<span>well</span></a>
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input id="search-input" type="text" placeholder="Search posts…" oninput="handleSearchInput()" onblur="closeDropdownDelay()"/>
+        <div id="search-dropdown" class="search-results-dropdown"></div>
+      </div>
+      <div class="header-right">
+        <div class="user-badge">
+          <div class="user-avatar" id="header-avatar">?</div>
+          <span id="header-username">User</span>
+        </div>
+        <button class="btn-logout" onclick="handleLogout()">Log out</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="main-wrap">
+    <!-- FEED -->
+    <div class="feed">
+      <div id="search-banner" style="display:none" class="search-banner">
+        <p id="search-banner-text">Search results</p>
+        <button class="btn-clear-search" onclick="clearSearch()">✕ Clear</button>
+      </div>
+
+      <!-- Compose -->
+      <div id="compose-area" class="compose-card">
+        <h3>✍️ New Post</h3>
+        <input type="text" id="post-title" placeholder="Give your post a title…"/>
+        <textarea id="post-content" placeholder="What's on your mind?"></textarea>
+        <div class="compose-footer">
+          <label class="upload-btn">
+            📎 Photo <input type="file" id="post-image" accept="image/*" onchange="previewImg()"/>
+          </label>
+          <img id="img-preview"/>
+          <button class="btn-post" onclick="submitPost()">Publish</button>
+        </div>
+      </div>
+
+      <!-- Posts -->
+      <div id="feed-container"></div>
+
+      <!-- Pagination -->
+      <div id="pagination" class="pagination"></div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-card">
+        <h4>📊 Your Stats</h4>
+        <div class="stat-row"><span class="stat-label">Total Posts</span><span class="stat-val" id="stat-posts">—</span></div>
+        <div class="stat-row"><span class="stat-label">Current Page</span><span class="stat-val" id="stat-page">—</span></div>
+        <div class="stat-row"><span class="stat-label">Total Pages</span><span class="stat-val" id="stat-pages">—</span></div>
+      </div>
+      <div class="sidebar-card">
+        <h4>💡 Tips</h4>
+        <p style="font-size:13px;color:var(--ink-muted);line-height:1.7">
+          Click <strong>❤️</strong> to like a post, again to unlike.<br><br>
+          Click <strong>💬</strong> to expand comments.<br><br>
+          Only your own posts & comments can be edited or deleted.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- POST READER MODAL -->
+<div id="reader-overlay" onclick="closeReaderOnBg(event)">
+  <div class="reader-card">
+    <button class="reader-close" onclick="closeReader()">✕</button>
+    <div id="reader-image-wrap"></div>
+    <div class="reader-body">
+      <div class="reader-meta">
+        <div class="reader-avatar" id="reader-avatar">?</div>
+        <div>
+          <div class="reader-author-name" id="reader-author"></div>
+          <div class="reader-date" id="reader-date"></div>
+        </div>
+        <div class="reader-likes-badge" id="reader-likes-badge">❤️ 0</div>
+      </div>
+      <div class="reader-title" id="reader-title"></div>
+      <div class="reader-divider"></div>
+      <div class="reader-content" id="reader-content"></div>
+      <div class="reader-footer">
+        <button class="reader-like-btn" id="reader-like-btn" onclick="readerToggleLike()">🤍 Like</button>
+        <button class="reader-comment-btn" onclick="readerOpenComments()">💬 View Comments</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT POST MODAL -->
+<div id="edit-modal" class="modal-overlay" onclick="closeEditModal(event)">
+  <div class="modal">
+    <h3>✏️ Edit Post</h3>
+    <input type="text" id="edit-title" placeholder="Title"/>
+    <textarea id="edit-content" placeholder="Content"></textarea>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeEditModal()">Cancel</button>
+      <button class="btn-save" onclick="saveEditPost()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT COMMENT MODAL -->
+<div id="edit-comment-modal" class="modal-overlay" onclick="closeCommentModal(event)">
+  <div class="modal">
+    <h3>✏️ Edit Comment</h3>
+    <textarea id="edit-comment-content" placeholder="Your comment"></textarea>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeCommentModal()">Cancel</button>
+      <button class="btn-save" onclick="saveEditComment()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '';  // Same origin; change to http://localhost:5000 if using separate server
+let token = null;
+let currentUser = null;
+let currentUserId = null;
+let currentPage = 1;
+let totalPages = 1;
+let editingPostId = null;
+let editingCommentId = null;
+let isSearchMode = false;
+let searchQuery = '';
+let likedPosts = new Set();
+let commentPages = {};
+let postCache = {};
+
+// ── Session persistence ──
+function saveSession() {
+  localStorage.setItem('iw_token', token || '');
+  localStorage.setItem('iw_user', currentUser || '');
+  localStorage.setItem('iw_uid', currentUserId || '');
+}
+function clearSession() {
+  localStorage.removeItem('iw_token');
+  localStorage.removeItem('iw_user');
+  localStorage.removeItem('iw_uid');
+}
+function restoreSession() {
+  const t = localStorage.getItem('iw_token');
+  const u = localStorage.getItem('iw_user');
+  const uid = localStorage.getItem('iw_uid');
+  if (t && u) {
+    token = t; currentUser = u; currentUserId = uid;
+    document.getElementById('auth-screen').style.display = 'none';
+    document.getElementById('app').classList.add('visible');
+    document.getElementById('header-username').textContent = currentUser;
+    document.getElementById('header-avatar').textContent = initials(currentUser);
+    loadPosts();
+  }
+}
+window.addEventListener('DOMContentLoaded', restoreSession);
+
+// ── Helpers ──
+function toast(msg, err=false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (err ? ' error' : '');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.className = '', 3000);
+}
+
+function timeAgo(iso) {
+  const d = new Date(iso), now = new Date();
+  const s = Math.floor((now - d) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return Math.floor(s/60) + 'm ago';
+  if (s < 86400) return Math.floor(s/3600) + 'h ago';
+  return Math.floor(s/86400) + 'd ago';
+}
+
+function initials(name='?') { return name.charAt(0).toUpperCase(); }
+
+async function apiFetch(path, opts={}) {
+  const headers = { ...(opts.headers || {}) };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  if (opts.json) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(opts.json); delete opts.json; }
+  const res = await fetch(API + path, { ...opts, headers });
+  if (!res.ok && res.status === 0) throw new Error('Network error');
+  return res.json();
+}
+
+// ── Auth ──
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='signup')));
+  document.getElementById('login-form').style.display = tab==='login' ? 'block' : 'none';
+  document.getElementById('signup-form').style.display = tab==='signup' ? 'block' : 'none';
+}
+
+async function handleSignup() {
+  const username = document.getElementById('s-username').value.trim();
+  const email = document.getElementById('s-email').value.trim();
+  const password = document.getElementById('s-password').value;
+  if (!username || !email || !password) return toast('Fill in all fields', true);
+  const data = await apiFetch('/signup', { method:'POST', json:{username,email,password} });
+  if (data.Success) { toast('Account created! Sign in now.'); switchTab('login'); }
+  else toast(data.error || 'Signup failed', true);
+}
+
+async function handleLogin() {
+  const username = document.getElementById('l-username').value.trim();
+  const password = document.getElementById('l-password').value;
+  if (!username || !password) return toast('Fill in all fields', true);
+  let data;
+  try { data = await apiFetch('/login', { method:'POST', json:{username,password} }); }
+  catch(e) { return toast('Cannot reach server. Check your API address.', true); }
+  if (data.token) {
+    token = data.token;
+    currentUser = data.username || username;
+    try { currentUserId = JSON.parse(atob(token.split('.')[1])).sub; } catch(e){}
+    const authEl = document.getElementById('auth-screen');
+    authEl.style.display = 'none';
+    const appEl = document.getElementById('app');
+    appEl.classList.add('visible');
+    document.getElementById('header-username').textContent = currentUser;
+    document.getElementById('header-avatar').textContent = initials(currentUser);
+    saveSession();
+    loadPosts();
+  } else toast(data.error || 'Login failed — wrong username or password', true);
+}
+
+function handleLogout() {
+  token = null; currentUser = null; currentUserId = null;
+  likedPosts.clear(); commentPages = {}; postCache = {};
+  clearSession();
+  document.getElementById('app').classList.remove('visible');
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('l-username').value = '';
+  document.getElementById('l-password').value = '';
+}
+
+// ── Posts ──
+async function loadPosts(page=1) {
+  currentPage = page;
+  document.getElementById('feed-container').innerHTML = '<div class="spinner"></div>';
+  let data;
+  try { data = await apiFetch(`/posts?page=${page}&limit=5`); }
+  catch(e) { document.getElementById('feed-container').innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>Could not load posts. Check server connection.</p></div>'; return; }
+  totalPages = data.pages || 1;
+  document.getElementById('stat-posts').textContent = data.total || 0;
+  document.getElementById('stat-page').textContent = data.page || 1;
+  document.getElementById('stat-pages').textContent = totalPages;
+  renderPosts(data.posts || []);
+  renderPagination();
+}
+
+function renderPosts(posts) {
+  const c = document.getElementById('feed-container');
+  if (!posts.length) { c.innerHTML = '<div class="empty-state"><div class="icon">📭</div><p>No posts yet. Be the first to write!</p></div>'; return; }
+  posts.forEach(p => postCache[p.id] = p); // cache for reader
+  c.innerHTML = posts.map(p => postHTML(p)).join('');
+}
+
+function postHTML(p) {
+  const isOwner = String(p.author) === String(currentUser);
+  const liked = likedPosts.has(p.id);
+  return `
+  <div class="post-card" id="post-${p.id}">
+    ${p.image_url ? `<img class="post-image" src="${API}${p.image_url}" alt="post image" onerror="this.style.display='none'" onclick="openReader(${p.id})"/>` : ''}
+    <div class="post-body">
+      <div class="post-meta">
+        <div class="post-avatar">${initials(p.author)}</div>
+        <span class="post-author">${p.author}</span>
+        <span class="post-time">${timeAgo(p.created_at)}</span>
+      </div>
+      <div class="post-title" id="title-${p.id}" onclick="openReader(${p.id})">${p.title}</div>
+      <div class="post-content" id="content-${p.id}">${p.content}</div>
+    </div>
+    <div class="post-actions">
+      <button class="btn-like ${liked?'liked':''}" id="like-btn-${p.id}" onclick="toggleLike(${p.id})">
+        ${liked?'❤️':'🤍'} <span id="like-count-${p.id}">${p.likes}</span>
+      </button>
+      <button class="btn-comment" onclick="toggleComments(${p.id})">
+        💬 Comments
+      </button>
+      <button class="btn-expand" onclick="toggleExpand(${p.id})">
+        📖 Read more
+      </button>
+      ${isOwner ? `
+      <button class="btn-edit-post" onclick="openEditPost(${p.id},'${escAttr(p.title)}','${escAttr(p.content)}')">✏️ Edit</button>
+      <button class="btn-delete-post" onclick="deletePost(${p.id})">🗑️ Delete</button>
+      ` : ''}
+    </div>
+    <div class="comments-section" id="comments-${p.id}">
+      <div class="comment-compose">
+        <input type="text" id="comment-input-${p.id}" placeholder="Write a comment…"/>
+        <button class="btn-send" onclick="submitComment(${p.id})">Send</button>
+      </div>
+      <div id="comment-list-${p.id}"></div>
+      <div id="comment-pages-${p.id}" class="comments-pagination"></div>
+    </div>
+  </div>`;
+}
+
+function escAttr(s='') { return s.replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+function toggleExpand(id) {
+  const el = document.getElementById('content-'+id);
+  el.classList.toggle('expanded');
+}
+
+// ── Like / Unlike ──
+async function toggleLike(postId) {
+  const isLiked = likedPosts.has(postId);
+  const btn = document.getElementById('like-btn-' + postId);
+  const cnt = document.getElementById('like-count-' + postId);
+  const currentCount = parseInt(cnt ? cnt.textContent : '0');
+
+  if (isLiked) {
+    const data = await apiFetch(`/posts/${postId}/unlike`, {method:'DELETE'});
+    if (data.success) {
+      likedPosts.delete(postId);
+      btn.classList.remove('liked');
+      btn.innerHTML = `🤍 <span id="like-count-${postId}">${currentCount - 1}</span>`;
+      if (postCache[postId]) postCache[postId].likes = currentCount - 1;
+    } else toast(data.error || 'Error', true);
+  } else {
+    const data = await apiFetch(`/posts/${postId}/likes`, {method:'POST'});
+    if (data.success) {
+      likedPosts.add(postId);
+      btn.classList.add('liked');
+      btn.innerHTML = `❤️ <span id="like-count-${postId}">${currentCount + 1}</span>`;
+      if (postCache[postId]) postCache[postId].likes = currentCount + 1;
+    } else toast(data.error || 'Already liked', true);
+  }
+}
+
+// ── Comments ──
+async function toggleComments(postId) {
+  const section = document.getElementById('comments-'+postId);
+  if (section.classList.contains('open')) { section.classList.remove('open'); return; }
+  section.classList.add('open');
+  await loadComments(postId, 1);
+}
+
+async function loadComments(postId, page=1) {
+  commentPages[postId] = page;
+  const data = await apiFetch(`/posts/${postId}/comments?page=${page}&limit=5`);
+  const list = document.getElementById('comment-list-'+postId);
+  if (!data.comments || !data.comments.length) {
+    list.innerHTML = '<div style="font-size:13px;color:var(--ink-muted);padding:8px 0;text-align:center">No comments yet</div>';
+  } else {
+    list.innerHTML = data.comments.map(c => commentHTML(c, postId)).join('');
+  }
+  renderCommentPages(postId, page, data.pages || 1);
+}
+
+function commentHTML(c, postId) {
+  const isOwner = String(c.author) === String(currentUser);
+  return `
+  <div class="comment-item" id="comment-item-${c.id}">
+    <div class="comment-avatar">${initials(c.author)}</div>
+    <div class="comment-bubble">
+      <div class="comment-bubble-inner">
+        <div class="comment-author">${c.author}</div>
+        <div class="comment-text" id="comment-text-${c.id}">${c.content}</div>
+      </div>
+      <div class="comment-footer">
+        <span class="comment-time">${timeAgo(c.created_at)}</span>
+        ${isOwner ? `
+        <button class="btn-edit-comment" onclick="openEditComment(${c.id},'${escAttr(c.content)}',${postId})">Edit</button>
+        <button class="btn-del-comment" onclick="deleteComment(${c.id},${postId})">Delete</button>
+        ` : ''}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderCommentPages(postId, cur, total) {
+  const el = document.getElementById('comment-pages-'+postId);
+  if (total <= 1) { el.innerHTML = ''; return; }
+  let html = '';
+  for (let i=1;i<=total;i++) html += `<button class="btn-page ${i===cur?'active':''}" onclick="loadComments(${postId},${i})">${i}</button>`;
+  el.innerHTML = html;
+}
+
+async function submitComment(postId) {
+  const input = document.getElementById('comment-input-'+postId);
+  const content = input.value.trim();
+  if (!content) return;
+  const data = await apiFetch(`/posts/${postId}/comments`, {method:'POST', json:{content}});
+  if (data.success) { input.value=''; toast('Comment added!'); await loadComments(postId, commentPages[postId]||1); }
+  else toast(data.error||'Error', true);
+}
+
+async function deleteComment(id, postId) {
+  if (!confirm('Delete this comment?')) return;
+  const data = await apiFetch(`/comments/${id}`, {method:'DELETE'});
+  if (data.Success) { toast('Comment deleted'); await loadComments(postId, commentPages[postId]||1); }
+  else toast(data.error||'Error', true);
+}
+
+// Edit comment via modal
+function openEditComment(id, content, postId) {
+  editingCommentId = {id, postId};
+  document.getElementById('edit-comment-content').value = content;
+  document.getElementById('edit-comment-modal').classList.add('open');
+}
+function closeCommentModal(e) {
+  if (!e || e.target===document.getElementById('edit-comment-modal')) {
+    document.getElementById('edit-comment-modal').classList.remove('open');
+  }
+}
+async function saveEditComment() {
+  const content = document.getElementById('edit-comment-content').value.trim();
+  if (!content) return toast('Comment cannot be empty', true);
+  const {id, postId} = editingCommentId;
+  const data = await apiFetch(`/comments/${id}`, {method:'PUT', json:{content}});
+  if (data.Success) { toast('Comment updated!'); closeCommentModal(); await loadComments(postId, commentPages[postId]||1); }
+  else toast(data.error||'Error', true);
+}
+
+// ── Compose Post ──
+function previewImg() {
+  const f = document.getElementById('post-image').files[0];
+  const img = document.getElementById('img-preview');
+  if (f) { img.src = URL.createObjectURL(f); img.style.display = 'block'; }
+  else img.style.display = 'none';
+}
+
+async function submitPost() {
+  const title = document.getElementById('post-title').value.trim();
+  const content = document.getElementById('post-content').value.trim();
+  const file = document.getElementById('post-image').files[0];
+  if (!title || !content) return toast('Title and content are required', true);
+  const fd = new FormData();
+  fd.append('title', title);
+  fd.append('content', content);
+  if (file) fd.append('image', file);
+  const headers = {};
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const res = await fetch(API + '/posts', {method:'POST', headers, body: fd});
+  const data = await res.json();
+  if (data.success) {
+    toast('Post published! 🎉');
+    document.getElementById('post-title').value='';
+    document.getElementById('post-content').value='';
+    document.getElementById('post-image').value='';
+    document.getElementById('img-preview').style.display='none';
+    loadPosts(1);
+  } else toast(data.error||'Error', true);
+}
+
+// ── Delete Post ──
+async function deletePost(id) {
+  if (!confirm('Delete this post?')) return;
+  const data = await apiFetch(`/posts/${id}`, {method:'DELETE'});
+  if (data.Success) { toast('Post deleted'); loadPosts(currentPage); }
+  else toast(data.error||'Error', true);
+}
+
+// ── Edit Post (modal) ──
+function openEditPost(id, title, content) {
+  editingPostId = id;
+  document.getElementById('edit-title').value = title;
+  document.getElementById('edit-content').value = content;
+  document.getElementById('edit-modal').classList.add('open');
+}
+function closeEditModal(e) {
+  if (!e || e.target===document.getElementById('edit-modal')) {
+    document.getElementById('edit-modal').classList.remove('open');
+  }
+}
+async function saveEditPost() {
+  const title = document.getElementById('edit-title').value.trim();
+  const content = document.getElementById('edit-content').value.trim();
+  if (!title || !content) return toast('Fields cannot be empty', true);
+  const data = await apiFetch(`/posts/${editingPostId}`, {method:'PUT', json:{title,content}});
+  if (data.success) {
+    toast('Post updated!'); closeEditModal(); loadPosts(currentPage);
+  } else toast(data.message||data.error||'Error', true);
+}
+
+// ── Pagination ──
+function renderPagination() {
+  const el = document.getElementById('pagination');
+  if (totalPages <= 1) { el.innerHTML=''; return; }
+  let html = '';
+  if (currentPage > 1) html += `<button class="btn-page" onclick="loadPosts(${currentPage-1})">← Prev</button>`;
+  for (let i=1;i<=totalPages;i++) {
+    if (i===1||i===totalPages||Math.abs(i-currentPage)<=1) {
+      html += `<button class="btn-page ${i===currentPage?'active':''}" onclick="loadPosts(${i})">${i}</button>`;
+    } else if (Math.abs(i-currentPage)===2) html += `<span style="color:var(--ink-muted);padding:0 4px">…</span>`;
+  }
+  if (currentPage < totalPages) html += `<button class="btn-page" onclick="loadPosts(${currentPage+1})">Next →</button>`;
+  el.innerHTML = html;
+}
+
+// ── Post Reader ──
+let readerPostId = null;
+
+function openReader(postId) {
+  const p = postCache[postId];
+  if (!p) return;
+  readerPostId = postId;
+  const liked = likedPosts.has(postId);
+
+  // image
+  const imgWrap = document.getElementById('reader-image-wrap');
+  if (p.image_url) {
+    imgWrap.innerHTML = `<img class="reader-hero" src="${API}${p.image_url}" alt="" onerror="this.parentElement.innerHTML='<div class=reader-hero-placeholder></div>'"/>`;
+  } else {
+    imgWrap.innerHTML = '<div class="reader-hero-placeholder"></div>';
+  }
+
+  document.getElementById('reader-avatar').textContent = initials(p.author);
+  document.getElementById('reader-author').textContent = p.author;
+  document.getElementById('reader-date').textContent = timeAgo(p.created_at);
+  document.getElementById('reader-likes-badge').textContent = `❤️ ${p.likes}`;
+  document.getElementById('reader-title').textContent = p.title;
+  document.getElementById('reader-content').textContent = p.content;
+
+  const likeBtn = document.getElementById('reader-like-btn');
+  likeBtn.className = 'reader-like-btn' + (liked ? ' liked' : '');
+  likeBtn.innerHTML = liked ? '❤️ Liked' : '🤍 Like';
+
+  document.getElementById('reader-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeReader() {
+  document.getElementById('reader-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+  readerPostId = null;
+}
+
+function closeReaderOnBg(e) {
+  if (e.target === document.getElementById('reader-overlay')) closeReader();
+}
+
+async function readerToggleLike() {
+  if (!readerPostId) return;
+  const isLiked = likedPosts.has(readerPostId);
+  const likeBtn = document.getElementById('reader-like-btn');
+  const badge = document.getElementById('reader-likes-badge');
+  const p = postCache[readerPostId];
+
+  if (isLiked) {
+    const data = await apiFetch(`/posts/${readerPostId}/unlike`, {method:'DELETE'});
+    if (data.success) {
+      likedPosts.delete(readerPostId);
+      likeBtn.className = 'reader-like-btn';
+      likeBtn.innerHTML = '🤍 Like';
+      p.likes = Math.max(0, p.likes - 1);
+      badge.textContent = `❤️ ${p.likes}`;
+      // sync feed card
+      const feedBtn = document.getElementById('like-btn-' + readerPostId);
+      if (feedBtn) { feedBtn.classList.remove('liked'); feedBtn.innerHTML = `🤍 <span id="like-count-${readerPostId}">${p.likes}</span>`; }
+    } else toast(data.error || 'Error', true);
+  } else {
+    const data = await apiFetch(`/posts/${readerPostId}/likes`, {method:'POST'});
+    if (data.success) {
+      likedPosts.add(readerPostId);
+      likeBtn.className = 'reader-like-btn liked';
+      likeBtn.innerHTML = '❤️ Liked';
+      p.likes += 1;
+      badge.textContent = `❤️ ${p.likes}`;
+      const feedBtn = document.getElementById('like-btn-' + readerPostId);
+      if (feedBtn) { feedBtn.classList.add('liked'); feedBtn.innerHTML = `❤️ <span id="like-count-${readerPostId}">${p.likes}</span>`; }
+    } else toast(data.error || 'Already liked', true);
+  }
+}
+
+function readerOpenComments() {
+  closeReader();
+  // open the comments section on the feed card
+  setTimeout(() => {
+    const card = document.getElementById('post-' + readerPostId);
+    if (card) { card.scrollIntoView({behavior:'smooth', block:'center'}); toggleComments(readerPostId); }
+  }, 200);
+}
+
+// ── Search ──
+let searchTimer;
+function handleSearchInput() {
+  const q = document.getElementById('search-input').value.trim();
+  clearTimeout(searchTimer);
+  if (!q) { closeDropdown(); return; }
+  searchTimer = setTimeout(() => doSearch(q), 350);
+}
+
+async function doSearch(q) {
+  const data = await apiFetch(`/posts/search?q=${encodeURIComponent(q)}`);
+  const dd = document.getElementById('search-dropdown');
+  if (!data.posts || !data.posts.length) {
+    dd.innerHTML = '<div class="search-result-item"><p>No results found</p></div>';
+  } else {
+    dd.innerHTML = data.posts.slice(0,6).map(p => `
+      <div class="search-result-item" onclick="showSearchResults('${escAttr(q)}', ${JSON.stringify(data.posts).replace(/'/g,"\\'").replace(/</g,'&lt;')})">
+        <h4>${p.title}</h4>
+        <p>${p.author} · ${p.content.substring(0,60)}…</p>
+      </div>`).join('');
+    dd.innerHTML = data.posts.slice(0,6).map(p => `
+      <div class="search-result-item" onclick="displaySearchResults()">
+        <h4>${p.title}</h4>
+        <p>${p.author} · ${p.content.substring(0,60)}…</p>
+      </div>`).join('');
+    // store for full display
+    window._searchResults = data.posts;
+    window._searchQuery = q;
+    dd.querySelectorAll('.search-result-item').forEach(el => el.onclick = displaySearchResults);
+  }
+  dd.classList.add('open');
+}
+
+function displaySearchResults() {
+  closeDropdown();
+  document.getElementById('search-input').blur();
+  isSearchMode = true;
+  searchQuery = window._searchQuery;
+  document.getElementById('compose-area').style.display = 'none';
+  document.getElementById('search-banner').style.display = 'flex';
+  document.getElementById('search-banner-text').textContent = `${window._searchResults.length} result(s) for "${searchQuery}"`;
+  document.getElementById('pagination').innerHTML = '';
+  renderPosts(window._searchResults || []);
+}
+
+function clearSearch() {
+  isSearchMode = false;
+  document.getElementById('search-input').value = '';
+  document.getElementById('search-banner').style.display = 'none';
+  document.getElementById('compose-area').style.display = 'block';
+  loadPosts(1);
+}
+
+function closeDropdown() { document.getElementById('search-dropdown').classList.remove('open'); }
+function closeDropdownDelay() { setTimeout(closeDropdown, 200); }
+
+// Close reader on Escape
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeReader(); });
+</script>
+</body>
+</html>
